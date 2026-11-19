@@ -59,8 +59,12 @@ function GradeDistribution() {
             placeholder="01" 
             pattern="[0-9]{2}" 
             required onInvalid={
+<<<<<<< HEAD
                 (e) =>e.target.setCustomValidity("Invalid Format Correct to follow: ##")}
             onInput={(e) => e.target.setCustomValidity("")}/>
+=======
+                (e) =>e.target.setCustomValidity("Invalid Format Correct to follow: ##")}/>
+>>>>>>> 2110b58 (feat: implement grade distribution search with wait indicator and sample data response)
             <button type="submit">View Grades</button>
             <p>{waitIndicator}</p>
         </form>
