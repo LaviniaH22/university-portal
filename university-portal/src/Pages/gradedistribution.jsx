@@ -1,22 +1,28 @@
 import "../App.css";
 import HomeLink from "../Homelink";
 import { useState } from 'react';
+import { fetchSearchResults } from '../searchResults.js';
 function GradeDistribution() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     const [gradeData, setGradeData] = useState([]);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (isSearching) return;
         const formData = new FormData(e.currentTarget);
         setGradeData([]);
+        setErrorMessage('');
+        setIsSearching(true);
         setWaitIndicator("Searching for grade distribution...");
 
-        const response = await fetch(`${import.meta.env.BASE_URL}api/gradedistribution.php`, {
-            method: "POST",
-            body: formData,
-        });
-        const rows = await response.json();
+        const { rows, error } = await fetchSearchResults(
+            `${import.meta.env.BASE_URL}api/gradedistribution.php`, formData,
+        );
         setGradeData(rows);
-        setWaitIndicator(rows.length ? null : "No grades found for this section.");
+        setErrorMessage(error);
+        setWaitIndicator(!error && rows.length === 0 ? "No grades found for this section." : null);
+        setIsSearching(false);
     };
   return (
     <main>
@@ -40,7 +46,7 @@ function GradeDistribution() {
             required onInvalid={
                 (e) =>e.target.setCustomValidity("Invalid Format Correct to follow: ##")}
             onInput={(e) => e.target.setCustomValidity("")}/>
-            <button type="submit">View Grades</button>
+            <button type="submit" disabled={isSearching}>View Grades</button>
             <p>{waitIndicator}</p>
         </form>
         <table className="classesTable">
@@ -51,6 +57,11 @@ function GradeDistribution() {
                 </tr>
             </thead>
             <tbody>
+                {errorMessage && (
+                    <tr>
+                        <td colSpan={2}><span role="alert">{errorMessage}</span></td>
+                    </tr>
+                )}
                 {gradeData.map((grade) => (
                     <tr key={grade.grade}>
                         <td>{grade.grade}</td>

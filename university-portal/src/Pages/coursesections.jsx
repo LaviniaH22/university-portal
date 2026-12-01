@@ -1,22 +1,28 @@
 import "../App.css";
 import HomeLink from "../Homelink";
 import { useState } from 'react';
+import { fetchSearchResults } from '../searchResults.js';
 function CourseSections() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     const [sectionData, setSectionData] = useState([]);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (isSearching) return;
         const formData = new FormData(e.currentTarget);
         setSectionData([]);
+        setErrorMessage('');
+        setIsSearching(true);
         setWaitIndicator("Searching for course sections...");
 
-        const response = await fetch(`${import.meta.env.BASE_URL}api/coursesections.php`, {
-            method: "POST",
-            body: formData,
-        });
-        const rows = await response.json();
+        const { rows, error } = await fetchSearchResults(
+            `${import.meta.env.BASE_URL}api/coursesections.php`, formData,
+        );
         setSectionData(rows);
-        setWaitIndicator(rows.length ? null : "No sections found for this course.");
+        setErrorMessage(error);
+        setWaitIndicator(!error && rows.length === 0 ? "No sections found for this course." : null);
+        setIsSearching(false);
     };
   return (
     <main>
@@ -33,7 +39,7 @@ function CourseSections() {
             e.target.setCustomValidity(
                 "Invalid Format Correct to follow: AAAA ###a")}
             onInput={(event) => event.currentTarget.setCustomValidity("")}/>
-            <button type="submit">Search Sections</button>
+            <button type="submit" disabled={isSearching}>Search Sections</button>
             <p>{waitIndicator}</p>
         </form>
         <table className="classesTable">
@@ -47,6 +53,11 @@ function CourseSections() {
                 </tr>
             </thead>
             <tbody>
+                {errorMessage && (
+                    <tr>
+                        <td colSpan={5}><span role="alert">{errorMessage}</span></td>
+                    </tr>
+                )}
                 {sectionData.map((section) => (
                     <tr key={section.section}>
                         <td>{section.section}</td>

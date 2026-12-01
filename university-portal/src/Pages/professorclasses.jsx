@@ -1,22 +1,28 @@
 import { useState } from 'react'
 import "../App.css";
 import HomeLink from "../Homelink";
+import { fetchSearchResults } from '../searchResults.js';
 function ProfessorClasses() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     const [classData, setClassData] = useState([]);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (isSearching) return;
         const formData = new FormData(e.currentTarget);
         setClassData([]);
+        setErrorMessage('');
+        setIsSearching(true);
         setWaitIndicator("Searching for classes...");
 
-        const response = await fetch(`${import.meta.env.BASE_URL}api/professorclasses.php`, {
-            method: "POST",
-            body: formData,
-        });
-        const rows = await response.json();
+        const { rows, error } = await fetchSearchResults(
+            `${import.meta.env.BASE_URL}api/professorclasses.php`, formData,
+        );
         setClassData(rows);
-        setWaitIndicator(rows.length ? null : "No classes found for this professor.");
+        setErrorMessage(error);
+        setWaitIndicator(!error && rows.length === 0 ? "No classes found for this professor." : null);
+        setIsSearching(false);
     };
   return (
     <main>
@@ -33,7 +39,7 @@ function ProfessorClasses() {
             e.target.setCustomValidity(
                 "Invalid Format Correct to follow: ###-##-####")}
             onInput={(e) => e.target.setCustomValidity("")}/>
-            <button type="submit">Search Classes</button>
+            <button type="submit" disabled={isSearching}>Search Classes</button>
             <p>{waitIndicator}</p>
         </form>
         <table className="classesTable">
@@ -46,6 +52,11 @@ function ProfessorClasses() {
                 </tr>
             </thead>
             <tbody>
+            {errorMessage && (
+                <tr>
+                    <td colSpan={4}><span role="alert">{errorMessage}</span></td>
+                </tr>
+            )}
             {classData.map((course) => (
                 <tr key={`${course.course_number}:${course.section_number}`}>
                 <td>{course.courseTitle}</td>
