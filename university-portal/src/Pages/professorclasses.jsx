@@ -1,40 +1,23 @@
 import { useState } from 'react'
-import {useEffect} from 'react'
 import "../App.css";
 import HomeLink from "../Homelink";
 function ProfessorClasses() {
     const [waitIndicator, setWaitIndicator] = useState(null);
-    let passedvalue;
     const [classData, setClassData] = useState([]);
-    const handleSubmit = (e) => {
-        const storedSSN = e.target.elements.pssn.value;
-        // Prevent the default form submission behavior
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        //created formmated to pass to the backend
-        passedvalue = "pc " + storedSSN;
-        //update the wait indicator to show that the search is in progress
+        const formData = new FormData(e.currentTarget);
+        setClassData([]);
         setWaitIndicator("Searching for classes...");
-        //pass the value to the backend
-        //handleCallnResponse(passedvalue);
-        setTimeout(() => handleCallnResponse(passedvalue), 500);
-    }
-    const handleCallnResponse=(query)=>{
-        //sample data json
-        let sampleData = [
-            {
-                courseTitle: "Example Course",
-                room: "Room 101",
-                days: "MW",
-                times: "9:00 AM - 10:00 AM"
-            }
-        ];
-        //inplace of php call an alert.
-        alert(`Query sent to backend: ${query}`)
-        // Update the class data state with the sample data
-        setClassData(sampleData);
-        // Update the wait indicator
-        setWaitIndicator("");
-    }
+
+        const response = await fetch(`${import.meta.env.BASE_URL}api/professorclasses.php`, {
+            method: "POST",
+            body: formData,
+        });
+        const rows = await response.json();
+        setClassData(rows);
+        setWaitIndicator(rows.length ? null : "No classes found for this professor.");
+    };
   return (
     <main>
         <HomeLink />
@@ -64,7 +47,7 @@ function ProfessorClasses() {
             </thead>
             <tbody>
             {classData.map((course) => (
-                <tr key={course.id}>
+                <tr key={`${course.course_number}:${course.section_number}`}>
                 <td>{course.courseTitle}</td>
                 <td>{course.room}</td>
                 <td>{course.days}</td>

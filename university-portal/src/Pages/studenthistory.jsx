@@ -4,32 +4,19 @@ import { useState } from 'react';
 function StudentHistory() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     const [classData, setClassData] = useState([]); 
-    const handleSubmit = (e) => {
-        const storedCampusWideID = e.target.elements.campusWideID.value;
-        // Prevent the default form submission behavior
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        //created formmated to pass to the backend
-        const passedvalue = "sh " + storedCampusWideID; 
-        //update the wait indicator to show that the search is in progress
+        const formData = new FormData(e.currentTarget);
+        setClassData([]);
         setWaitIndicator("Searching for student course history...");
-        //pass the value to the backend
-        //handleCallnResponse(passedvalue);
-        setTimeout(() => handleCallnResponse(passedvalue), 500);
-    }
-    const handleCallnResponse = (query) => {
-        //sample data json
-        let sampleData = [
-            {
-                courseTitle: "Example Course",
-                grade: "A"
-            }
-        ];
-        //inplace of php call an alert.
-        alert(`Query sent to backend: ${query}`)
-        // Update the class data state with the sample data
-        setClassData(sampleData);
-        // Update the wait indicator
-        setWaitIndicator(null);
+
+        const response = await fetch(`${import.meta.env.BASE_URL}api/studenthistory.php`, {
+            method: "POST",
+            body: formData,
+        });
+        const rows = await response.json();
+        setClassData(rows);
+        setWaitIndicator(rows.length ? null : "No course history found for this student.");
     };
   return (
     <main>
@@ -58,7 +45,7 @@ function StudentHistory() {
             </thead>
             <tbody>
                 {classData.map((course) => (
-                    <tr key={course.id}>
+                    <tr key={`${course.course_number}:${course.section_number}`}>
                         <td>{course.courseTitle}</td>
                         <td>{course.grade}</td>
                     </tr>

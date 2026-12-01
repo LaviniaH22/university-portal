@@ -4,37 +4,20 @@ import { useState } from 'react';
 function CourseSections() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     const [sectionData, setSectionData] = useState([]);
-    const handleSubmit = (e) => {
-        // Get the value of the course number input field
-        const storedCourseNumber = e.target.elements.courseNumber.value;
-        // Prevent the default form submission behavior
+    const handleSubmit = async (e) => {
         e.preventDefault();
-       //update the wait indicator to show that the search is in progress
+        const formData = new FormData(e.currentTarget);
+        setSectionData([]);
         setWaitIndicator("Searching for course sections...");
-        //created formmated to pass to the backend
-        const passedvalue = "cs " + storedCourseNumber;
-        //pass the value to the backend
-        //handleCallnResponse(passedvalue);
-        setTimeout(() => handleCallnResponse(passedvalue), 500);
+
+        const response = await fetch(`${import.meta.env.BASE_URL}api/coursesections.php`, {
+            method: "POST",
+            body: formData,
+        });
+        const rows = await response.json();
+        setSectionData(rows);
+        setWaitIndicator(rows.length ? null : "No sections found for this course.");
     };
-    const handleCallnResponse = (query) => {
-        //sample data json
-        let sampleData = [
-            {
-                section: "01",
-                room: "Room 101",
-                days: "MWF",
-                times: "9:00 AM - 10:00 AM",
-                enrolled: 25
-            }
-        ];
-        //inplace of php call an alert.
-        alert(`Query sent to backend: ${query}`)
-        // Update the section data state with the sample data
-        setSectionData(sampleData);
-        // Update the wait indicator
-        setWaitIndicator("");
-    }
   return (
     <main>
         <HomeLink />
