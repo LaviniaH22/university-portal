@@ -2,7 +2,7 @@ name: Deploy university portal to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [sqlite-js]
   workflow_dispatch:
 
 permissions:
