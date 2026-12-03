@@ -1,44 +1,35 @@
 import "../App.css";
 import HomeLink from "../Homelink";
 import { useState } from 'react';
+import { getCourseSections } from '../javascriptfiles/queries.js';
 function GradeDistribution() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     const [gradeData, setGradeData] = useState([]);
     const handleSubmit = (e) => {
+        // Get the values of the course number and section number input fields
         const storedCourseNumber = e.target.elements.courseNumber.value;
         const storedSectionNumber = e.target.elements.sectionNumber.value;
         // Prevent the default form submission behavior
         e.preventDefault();
-        // Create a formatted query string
-        const passedValue = `gd ${storedCourseNumber} ${storedSectionNumber}`;
         // Update the wait indicator to show that the search is in progress
         setWaitIndicator("Searching for grade distribution...");
         // Pass the value to the backend
-        // handleCallAndResponse(passedValue);
-        setTimeout(() => handleCallAndResponse(passedValue), 500);
+        handleCallAndResponse({ courseNumber: storedCourseNumber, sectionNumber: storedSectionNumber });
     };
     const handleCallAndResponse = (query) => {
-        // Sample data JSON
-        let sampleData = [
-            {
-                grade: "A",
-                studentCount: 15
-            },
-            {
-                grade: "B",
-                studentCount: 20
-            },
-            {
-                grade: "C",
-                studentCount: 10
-            }
-        ];
-        // In place of PHP call, show an alert
-        alert(`Query sent to backend: ${query}`);
-        // Update the grade data state with the sample data
-        setGradeData(sampleData);
-        // Update the wait indicator
-        setWaitIndicator(null);
+        //Call the getCourseSections function with the course number and section number
+        getCourseSections(query.courseNumber, query.sectionNumber)
+            .then((data) => {
+                // Update the grade data state with the returned data
+                setGradeData(data);
+                // Update the wait indicator
+                setWaitIndicator(null);
+            })
+            .catch((error) => {
+                console.error("Error fetching grade distribution:", error);
+                // Update the wait indicator
+                setWaitIndicator("Error fetching grade distribution.");
+            });
     };
   return (
     <main>

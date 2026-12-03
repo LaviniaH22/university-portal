@@ -2,38 +2,35 @@ import { useState } from 'react'
 import {useEffect} from 'react'
 import "../App.css";
 import HomeLink from "../Homelink";
+import { getCourseSections } from '../javascriptfiles/queries.js';
 function ProfessorClasses() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     let passedvalue;
     const [classData, setClassData] = useState([]);
     const handleSubmit = (e) => {
+        // Get the value of the professor's SSN input field
         const storedSSN = e.target.elements.pssn.value;
         // Prevent the default form submission behavior
         e.preventDefault();
-        //created formmated to pass to the backend
-        passedvalue = "pc " + storedSSN;
         //update the wait indicator to show that the search is in progress
-        setWaitIndicator("Searching for classes...");
-        //pass the value to the backend
-        //handleCallnResponse(passedvalue);
-        setTimeout(() => handleCallnResponse(passedvalue), 500);
+        setWaitIndicator("Searching for professor's classes...");
+        //created formmated to pass to the backend
+        handleCallnResponse(storedSSN);
     }
     const handleCallnResponse=(query)=>{
-        //sample data json
-        let sampleData = [
-            {
-                courseTitle: "Example Course",
-                room: "Room 101",
-                days: "MW",
-                times: "9:00 AM - 10:00 AM"
-            }
-        ];
-        //inplace of php call an alert.
-        alert(`Query sent to backend: ${query}`)
-        // Update the class data state with the sample data
-        setClassData(sampleData);
-        // Update the wait indicator
-        setWaitIndicator("");
+        //Call the getCourseSections function with the professor's SSN
+        getCourseSections(query)
+            .then((data) => {
+                // Update the class data state with the returned data
+                setClassData(data);
+                // Update the wait indicator
+                setWaitIndicator(null);
+            })
+            .catch((error) => {
+                console.error("Error fetching professor's classes:", error);
+                // Update the wait indicator
+                setWaitIndicator("Error fetching professor's classes.");
+            });
     }
   return (
     <main>

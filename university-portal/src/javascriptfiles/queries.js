@@ -4,24 +4,35 @@ function normalizeCourseNumber(courseNumber) {
   return String(courseNumber ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
-export function getProfessorClasses(ssn) {
-  return executeQuery(
+export async function getProfessorClasses(ssn) {
+  const rows = await executeQuery(
     `SELECT
-       s.course_number || ':' || s.section_number AS id,
-       c.course_title AS courseTitle,
-       s.classroom AS room,
-       s.meeting_days AS days,
-       s.start_time || ' - ' || s.end_time AS times
-     FROM Sections AS s
-     JOIN Courses AS c ON c.course_number = s.course_number
-     WHERE s.professor_ssn = ?
-     ORDER BY s.course_number, s.section_number`,
+       Sections.course_number,
+       Sections.section_number,
+       Courses.course_title,
+       Sections.classroom,
+       Sections.meeting_days,
+       Sections.start_time,
+       Sections.end_time
+     FROM Sections
+     JOIN Courses ON Courses.course_number = Sections.course_number
+     WHERE Sections.professor_ssn = ?
+     ORDER BY Sections.course_number, Sections.section_number`,
     [String(ssn ?? '').trim()],
   );
+
+  // Format each result for the existing table.
+  return rows.map((row) => ({
+    id: row.course_number + ':' + row.section_number,
+    courseTitle: row.course_title,
+    room: row.classroom,
+    days: row.meeting_days,
+    times: row.start_time + ' - ' + row.end_time,
+  }));
 }
 
-export function getGradeDistribution(courseNumber, sectionNumber) {
-  return executeQuery(
+export async function getGradeDistribution(courseNumber, sectionNumber) {
+  const rows = await executeQuery(
     `SELECT
        grade,
        COUNT(*) AS studentCount
@@ -31,51 +42,75 @@ export function getGradeDistribution(courseNumber, sectionNumber) {
        AND grade IS NOT NULL
        AND TRIM(grade) <> ''
      GROUP BY grade
-     ORDER BY
-       CASE grade
-         WHEN 'A+' THEN 1 WHEN 'A' THEN 2 WHEN 'A-' THEN 3
-         WHEN 'B+' THEN 4 WHEN 'B' THEN 5 WHEN 'B-' THEN 6
-         WHEN 'C+' THEN 7 WHEN 'C' THEN 8 WHEN 'C-' THEN 9
-         WHEN 'D+' THEN 10 WHEN 'D' THEN 11 WHEN 'D-' THEN 12
-         WHEN 'F' THEN 13
-         ELSE 14
-       END,
-       grade`,
+     ORDER BY grade`,
     [normalizeCourseNumber(courseNumber), String(sectionNumber ?? '').trim()],
   );
+
+  // Show grades from highest to lowest after the query finishes.
+  const gradeOrder = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F'];
+  rows.sort((first, second) => {
+    let firstPosition = gradeOrder.indexOf(first.grade);
+    let secondPosition = gradeOrder.indexOf(second.grade);
+
+    // Put any other grade labels at the end.
+    if (firstPosition === -1) firstPosition = gradeOrder.length;
+    if (secondPosition === -1) secondPosition = gradeOrder.length;
+
+    return firstPosition - secondPosition;
+  });
+
+  return rows;
 }
 
-export function getCourseSections(courseNumber) {
-  return executeQuery(
+export async function getCourseSections(courseNumber) {
+  const rows = await executeQuery(
     `SELECT
-       s.section_number AS section,
-       s.classroom AS room,
-       s.meeting_days AS days,
-       s.start_time || ' - ' || s.end_time AS times,
-       COUNT(e.cwid) AS enrolled
-     FROM Sections AS s
-     LEFT JOIN Enrollments AS e
-       ON e.course_number = s.course_number
-       AND e.section_number = s.section_number
-     WHERE s.course_number = ?
+       Sections.section_number,
+       Sections.classroom,
+       Sections.meeting_days,
+       Sections.start_time,
+       Sections.end_time,
+       COUNT(Enrollments.cwid) AS enrolled
+     FROM Sections
+     LEFT JOIN Enrollments
+       ON Enrollments.course_number = Sections.course_number
+       AND Enrollments.section_number = Sections.section_number
+     WHERE Sections.course_number = ?
      GROUP BY
-       s.course_number, s.section_number, s.classroom,
-       s.meeting_days, s.start_time, s.end_time
-     ORDER BY s.section_number`,
+       Sections.course_number, Sections.section_number, Sections.classroom,
+       Sections.meeting_days, Sections.start_time, Sections.end_time
+     ORDER BY Sections.section_number`,
     [normalizeCourseNumber(courseNumber)],
   );
+
+  // Format each result for the existing table.
+  return rows.map((row) => ({
+    section: row.section_number,
+    room: row.classroom,
+    days: row.meeting_days,
+    times: row.start_time + ' - ' + row.end_time,
+    enrolled: row.enrolled,
+  }));
 }
 
-export function getStudentHistory(cwid) {
-  return executeQuery(
+export async function getStudentHistory(cwid) {
+  const rows = await executeQuery(
     `SELECT
-       e.course_number || ':' || e.section_number AS id,
-       c.course_title AS courseTitle,
-       e.grade
-     FROM Enrollments AS e
-     JOIN Courses AS c ON c.course_number = e.course_number
-     WHERE e.cwid = ?
-     ORDER BY e.course_number, e.section_number`,
+       Enrollments.course_number,
+       Enrollments.section_number,
+       Courses.course_title,
+       Enrollments.grade
+     FROM Enrollments
+     JOIN Courses ON Courses.course_number = Enrollments.course_number
+     WHERE Enrollments.cwid = ?
+     ORDER BY Enrollments.course_number, Enrollments.section_number`,
     [String(cwid ?? '').trim()],
   );
+
+  // Format each result for the existing table.
+  return rows.map((row) => ({
+    id: row.course_number + ':' + row.section_number,
+    courseTitle: row.course_title,
+    grade: row.grade,
+  }));
 }

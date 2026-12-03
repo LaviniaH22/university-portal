@@ -1,6 +1,7 @@
 import "../App.css";
 import HomeLink from "../Homelink";
 import { useState } from 'react';
+import { getCourseSections } from '../javascriptfiles/queries.js';
 function CourseSections() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     const [sectionData, setSectionData] = useState([]);
@@ -11,30 +12,24 @@ function CourseSections() {
         e.preventDefault();
        //update the wait indicator to show that the search is in progress
         setWaitIndicator("Searching for course sections...");
-        //created formmated to pass to the backend
-        const passedvalue = "cs " + storedCourseNumber;
         //pass the value to the backend
-        //handleCallnResponse(passedvalue);
-        setTimeout(() => handleCallnResponse(passedvalue), 500);
+        handleCallnResponse(storedCourseNumber);
     };
     const handleCallnResponse = (query) => {
-        //sample data json
-        let sampleData = [
-            {
-                section: "01",
-                room: "Room 101",
-                days: "MWF",
-                times: "9:00 AM - 10:00 AM",
-                enrolled: 25
-            }
-        ];
-        //inplace of php call an alert.
-        alert(`Query sent to backend: ${query}`)
-        // Update the section data state with the sample data
-        setSectionData(sampleData);
-        // Update the wait indicator
-        setWaitIndicator("");
-    }
+        // Call the getCourseSections function with the course number
+        getCourseSections(query)
+            .then((data) => {
+                // Update the section data state with the returned data
+                setSectionData(data);
+                // Update the wait indicator
+                setWaitIndicator(null);
+            })
+            .catch((error) => {
+                console.error("Error fetching course sections:", error);
+                // Update the wait indicator
+                setWaitIndicator("Error fetching course sections.");
+            });
+    };
   return (
     <main>
         <HomeLink />
