@@ -1,5 +1,7 @@
 // SQL.js lets the browser run SQLite queries.
 import initSqlJs from 'sql.js';
+// Vite includes the matching browser .wasm file in the website build.
+import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 
 // A promise represents loading that may not be finished yet.
 let databasePromise;
@@ -22,7 +24,7 @@ async function loadDatabase() {
 
   // Start SQLite and tell it where to find its .wasm file.
   const SQL = await initSqlJs({
-    locateFile: (fileName) => `${baseUrl}${fileName}`,
+    locateFile: () => wasmUrl,
   });
   // Open the downloaded database in the browser's memory.
   const database = new SQL.Database(bytes);

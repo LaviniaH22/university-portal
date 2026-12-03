@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import {useEffect} from 'react'
 import "../App.css";
 import HomeLink from "../Homelink";
-import { getCourseSections } from '../javascriptfiles/queries.js';
+import { getProfessorClasses } from '../javascriptfiles/queries.js';
 function ProfessorClasses() {
     const [waitIndicator, setWaitIndicator] = useState(null);
-    let passedvalue;
     const [classData, setClassData] = useState([]);
     const handleSubmit = (e) => {
         // Get the value of the professor's SSN input field
@@ -18,8 +16,8 @@ function ProfessorClasses() {
         handleCallnResponse(storedSSN);
     }
     const handleCallnResponse=(query)=>{
-        //Call the getCourseSections function with the professor's SSN
-        getCourseSections(query)
+        // Call the professor query with the professor's SSN.
+        getProfessorClasses(query)
             .then((data) => {
                 // Update the class data state with the returned data
                 setClassData(data);

@@ -1,7 +1,7 @@
 import "../App.css";
 import HomeLink from "../Homelink";
 import { useState } from 'react';
-import { getCourseSections } from '../javascriptfiles/queries.js';
+import { getGradeDistribution } from '../javascriptfiles/queries.js';
 function GradeDistribution() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     const [gradeData, setGradeData] = useState([]);
@@ -17,8 +17,8 @@ function GradeDistribution() {
         handleCallAndResponse({ courseNumber: storedCourseNumber, sectionNumber: storedSectionNumber });
     };
     const handleCallAndResponse = (query) => {
-        //Call the getCourseSections function with the course number and section number
-        getCourseSections(query.courseNumber, query.sectionNumber)
+        // Call the grade query with the course number and section number.
+        getGradeDistribution(query.courseNumber, query.sectionNumber)
             .then((data) => {
                 // Update the grade data state with the returned data
                 setGradeData(data);

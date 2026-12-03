@@ -1,7 +1,7 @@
 import "../App.css";
 import HomeLink from "../Homelink";
 import { useState } from 'react';
-import { getCourseSections } from '../javascriptfiles/queries.js';
+import { getStudentHistory } from '../javascriptfiles/queries.js';
 function StudentHistory() {
     const [waitIndicator, setWaitIndicator] = useState(null);
     const [classData, setClassData] = useState([]); 
@@ -13,12 +13,10 @@ function StudentHistory() {
         setWaitIndicator("Searching for student course history...");
         //Send the value to the backend
         handleCallnResponse(storedCampusWideID);
-        //Update Wait indicator to show that the search is done
-        setWaitIndicator(null);
     }
     const handleCallnResponse = (query) => {
-        // Call the getCourseSections function with the campus-wide ID
-        getCourseSections(query)
+        // Call the student history query with the campus-wide ID.
+        getStudentHistory(query)
             .then((data) => {
                 // Update the class data state with the returned data
                 setClassData(data);
